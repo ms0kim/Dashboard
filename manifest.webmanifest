@@ -1,0 +1,16 @@
+{
+  "name": "구름이 비서 대시보드",
+  "short_name": "구름이 비서",
+  "description": "김민송님의 채용, 택배, 경품 설문, 쇼핑, 관심사를 한눈에 보는 대시보드",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fdf8f4",
+  "theme_color": "#fdf8f4",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
