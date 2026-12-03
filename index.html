@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -84,6 +84,9 @@
     background: var(--pink-soft);
     color: #d94668;
     white-space: nowrap;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
   }
 
   /* Isometric Room Card */
@@ -264,7 +267,7 @@
       <h1>구름이 비서 대시보드</h1>
       <p>민송님 대신 챙기고 있는 일 한눈에 보기</p>
     </div>
-    <span class="updated-badge" id="updatedAt">2026-12-03 18:05 기준</span>
+    <button class="updated-badge" id="updatedAt" type="button" onclick="refreshStatus()">실시간 불러오는 중…</button>
   </header>
 
   <!-- Isometric Room Illustration -->
@@ -436,10 +439,19 @@
 
   <!-- Panels -->
   <div class="grid" id="panels"></div>
+
+  <!-- Live Scheduled Actions -->
+  <section class="panel" id="liveSchedPanel" style="margin-top:12px;">
+    <div class="panel-title">
+      <h2>⏰ 곧 실행될 자동 예약 (실시간)</h2>
+      <span class="pill green" id="schedCount">조회 중</span>
+    </div>
+    <div id="schedList"></div>
+  </section>
 </div>
 
 <script>
-  const DATA = [
+  const FALLBACK_DATA = [
     {
       cat: "job",
       title: "💼 채용 · 메일 기한",
@@ -490,6 +502,9 @@
     }
   ];
 
+  let DATA = (window.initialData && window.initialData.sections && window.initialData.sections.length)
+    ? window.initialData.sections
+    : FALLBACK_DATA;
   let currentCat = "all";
 
   function setCat(cat) {
@@ -549,7 +564,47 @@
     `).join("");
   }
 
+  function renderSchedules(list) {
+    const el = document.getElementById("schedList");
+    const cnt = document.getElementById("schedCount");
+    if (!list || !list.length) {
+      cnt.textContent = "대기 없음";
+      el.innerHTML = `<div class="item-desc">예정된 자동 작업이 없어요.</div>`;
+      return;
+    }
+    cnt.textContent = `상위 ${list.length}건`;
+    el.innerHTML = list.map((s) => `
+      <div class="item">
+        <div>
+          <div class="item-title">${s.name}</div>
+          <div class="item-desc">${s.lastRun ? "마지막 실행: " + s.lastRun.slice(0, 16) : "실행 대기 중"}</div>
+        </div>
+        <div class="item-date">${s.nextRun ? s.nextRun.slice(5, 16) : "-"}</div>
+      </div>
+    `).join("");
+  }
+
+  async function refreshStatus() {
+    const badge = document.getElementById("updatedAt");
+    try {
+      const res = await fetch("api/status");
+      const json = await res.json();
+      if (json && json.ok) {
+        if (json.sections && json.sections.length) DATA = json.sections;
+        badge.textContent = `실시간 · ${json.updatedAt || "방금"}`;
+        renderPanels();
+        renderSchedules(json.activeSchedules || []);
+      }
+    } catch (e) {
+      badge.textContent = "2026-12-04 기준";
+    }
+  }
+
   renderPanels();
+  refreshStatus();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshStatus();
+  });
 </script>
 </body>
 </html>
